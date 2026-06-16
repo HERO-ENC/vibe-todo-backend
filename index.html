@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>할 일 목록</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+        background: #f4f5f7;
+        margin: 0;
+        padding: 40px 16px;
+        color: #1f2937;
+      }
+      .container {
+        max-width: 480px;
+        margin: 0 auto;
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        padding: 28px;
+      }
+      h1 {
+        margin: 0 0 20px;
+        font-size: 24px;
+        text-align: center;
+      }
+      .input-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+      #titleInput {
+        flex: 1;
+        padding: 12px 14px;
+        border: 1px solid #d1d5db;
+        border-radius: 10px;
+        font-size: 15px;
+        outline: none;
+      }
+      #titleInput:focus {
+        border-color: #6366f1;
+      }
+      button {
+        cursor: pointer;
+        border: none;
+        border-radius: 10px;
+        font-size: 14px;
+      }
+      .add-btn {
+        background: #6366f1;
+        color: #fff;
+        padding: 0 18px;
+        font-weight: 600;
+      }
+      .add-btn:hover {
+        background: #4f46e5;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 8px;
+        border-bottom: 1px solid #eee;
+      }
+      li .title {
+        flex: 1;
+        font-size: 15px;
+      }
+      li.done .title {
+        text-decoration: line-through;
+        color: #9ca3af;
+      }
+      .del-btn {
+        background: #ef4444;
+        color: #fff;
+        padding: 6px 10px;
+      }
+      .del-btn:hover {
+        background: #dc2626;
+      }
+      .empty {
+        text-align: center;
+        color: #9ca3af;
+        padding: 24px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>할 일 목록</h1>
+      <div class="input-row">
+        <input id="titleInput" type="text" placeholder="할 일을 입력하세요" />
+        <button class="add-btn" onclick="addTodo()">추가</button>
+      </div>
+      <ul id="todoList"></ul>
+    </div>
+
+    <script>
+      const API = "http://localhost:5000/todos";
+
+      async function loadTodos() {
+        const res = await fetch(API);
+        const todos = await res.json();
+        const list = document.getElementById("todoList");
+        list.innerHTML = "";
+
+        if (todos.length === 0) {
+          list.innerHTML = '<p class="empty">할 일이 없습니다.</p>';
+          return;
+        }
+
+        todos.forEach((todo) => {
+          const li = document.createElement("li");
+          if (todo.completed) li.classList.add("done");
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.checked = todo.completed;
+          checkbox.onchange = () => toggleTodo(todo._id, checkbox.checked);
+
+          const span = document.createElement("span");
+          span.className = "title";
+          span.textContent = todo.title;
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "del-btn";
+          delBtn.textContent = "삭제";
+          delBtn.onclick = () => deleteTodo(todo._id);
+
+          li.append(checkbox, span, delBtn);
+          list.appendChild(li);
+        });
+      }
+
+      async function addTodo() {
+        const input = document.getElementById("titleInput");
+        const title = input.value.trim();
+        if (!title) return;
+
+        await fetch(API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title }),
+        });
+
+        input.value = "";
+        loadTodos();
+      }
+
+      async function toggleTodo(id, completed) {
+        await fetch(`${API}/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ completed }),
+        });
+        loadTodos();
+      }
+
+      async function deleteTodo(id) {
+        await fetch(`${API}/${id}`, { method: "DELETE" });
+        loadTodos();
+      }
+
+      document.getElementById("titleInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") addTodo();
+      });
+
+      loadTodos();
+    </script>
+  </body>
+</html>
