@@ -1,3 +1,4 @@
 node_modules/
 .env
 *.log
+연결성공.png
